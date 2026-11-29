@@ -114,6 +114,9 @@ type HTTPClient struct {
 
 	// MediaBrowser auth
 	mediaToken string
+
+	basicUsername string
+	basicPassword string
 }
 
 // HTTPClientOption configures an HTTPClient.
@@ -289,6 +292,13 @@ func WithPlexToken(token string) HTTPClientOption {
 	return func(c *HTTPClient) { c.plexToken = token }
 }
 
+// WithBasicAuth adds HTTP Basic credentials to requests.
+func WithBasicAuth(username, password string) HTTPClientOption {
+	return func(c *HTTPClient) {
+		c.basicUsername, c.basicPassword = username, password
+	}
+}
+
 // WithTimeout overrides the default request timeout. Apps that accept large
 // payloads need longer than the default.
 func WithTimeout(d time.Duration) HTTPClientOption {
@@ -319,7 +329,7 @@ func (c *HTTPClient) AppLabel() string {
 
 var appNames = map[string]string{
 	"autobrr": "Autobrr", "bazarr": "Bazarr", "flaresolverr": "FlareSolverr", "jellyfin": "Jellyfin",
-	"lidarr": "Lidarr", "maintainerr": "Maintainerr", "plex": "Plex", "prowlarr": "Prowlarr",
+	"lidarr": "Lidarr", "maintainerr": "Maintainerr", "nzbhydra2": "NZBHydra2", "plex": "Plex", "prowlarr": "Prowlarr",
 	"qbittorrent": "qBittorrent", "radarr": "Radarr", "readarr": "Readarr", "sabnzbd": "SABnzbd",
 	"seerr": "Seerr", "sonarr": "Sonarr", "tautulli": "Tautulli", "tdarr": "Tdarr",
 }
@@ -365,7 +375,12 @@ func (c *HTTPClient) CookieValuePrefix(prefix string) (string, string) {
 // CookieValue returns the value of the named cookie from the cookie jar for the client's base URL.
 // Returns an empty string if the cookie is not found.
 func (c *HTTPClient) CookieValue(name string) string {
-	u, err := url.Parse(c.baseURL)
+	return c.CookieValueAt(name, "")
+}
+
+// CookieValueAt reads a named cookie scoped to an endpoint relative to the base URL.
+func (c *HTTPClient) CookieValueAt(name, path string) string {
+	u, err := url.Parse(c.baseURL + path)
 	if err != nil {
 		return ""
 	}
@@ -385,6 +400,10 @@ const maxResponseBytes = 32 << 20
 // This is the low-level method that all other request methods build on.
 // It records request latency and error metrics labeled with the client's appLabel.
 func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Reader, contentType string) ([]byte, error) {
+	return c.doRaw(ctx, method, path, body, contentType, nil)
+}
+
+func (c *HTTPClient) doRaw(ctx context.Context, method, path string, body io.Reader, contentType string, headers http.Header) ([]byte, error) {
 	start := time.Now()
 	outcome := "success"
 	defer func() {
@@ -397,10 +416,16 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 		return nil, fmt.Errorf("creating request: %w", err)
 	}
 
+	if headers != nil {
+		req.Header = headers.Clone()
+	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
 	c.applyAuth(req)
+	if c.basicUsername != "" {
+		req.SetBasicAuth(c.basicUsername, c.basicPassword)
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -457,6 +482,11 @@ func statusFailure(err *APIError) error {
 
 // Do executes an HTTP request with a JSON body.
 func (c *HTTPClient) Do(ctx context.Context, method, path string, body any) ([]byte, error) {
+	return c.DoWithHeaders(ctx, method, path, body, nil)
+}
+
+// DoWithHeaders executes a JSON request with extra headers for this request only.
+func (c *HTTPClient) DoWithHeaders(ctx context.Context, method, path string, body any, headers http.Header) ([]byte, error) {
 	var reqBody io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -465,7 +495,7 @@ func (c *HTTPClient) Do(ctx context.Context, method, path string, body any) ([]b
 		}
 		reqBody = bytes.NewReader(data)
 	}
-	return c.DoRaw(ctx, method, path, reqBody, "application/json")
+	return c.doRaw(ctx, method, path, reqBody, "application/json", headers)
 }
 
 // DoForm executes a form-encoded POST request.

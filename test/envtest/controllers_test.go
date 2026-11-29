@@ -437,6 +437,23 @@ func controllerCases() []controllerCase {
 			},
 		},
 		{
+			name:        "NZBHydra2",
+			addToScheme: indexersv1alpha1.AddToScheme,
+			newObj:      func() client.Object { return &indexersv1alpha1.NZBHydra2{} },
+			newCR: func(url string) client.Object {
+				return &indexersv1alpha1.NZBHydra2{
+					ObjectMeta: meta("nzbhydra2"),
+					Spec: indexersv1alpha1.NZBHydra2Spec{
+						Connection: indexersv1alpha1.NZBHydra2Connection{URL: url},
+						Reconcile:  orphan(),
+					},
+				}
+			},
+			newRec: func(c client.Client, s *runtime.Scheme) reconcile.Reconciler {
+				return &indexers.NZBHydra2Reconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
+			},
+		},
+		{
 			name:        "Plex",
 			addToScheme: mediaserversv1alpha1.AddToScheme,
 			newObj:      func() client.Object { return &mediaserversv1alpha1.Plex{} },
