@@ -1,0 +1,29 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: NZBHydra2
+metadata:
+  name: nzbhydra2
+  namespace: media
+spec:
+  connection:
+    url: http://nzbhydra2.media.svc.cluster.local:5076
+    basicAuth:
+      usernameSecretRef:
+        name: nzbhydra2-credentials
+        key: username
+      passwordSecretRef:
+        name: nzbhydra2-credentials
+        key: password
+  reconcile:
+    driftPolicy: observe
+  searching:
+    timeout: 30
+    ignorePassworded: true
+  indexers:
+    - name: example-newznab
+      host: https://indexer.example.com
+      searchModuleType: NEWZNAB
+      apiKeySecretRef:
+        name: example-newznab-credentials
+        key: api-key
+      state: ENABLED
+      score: 10

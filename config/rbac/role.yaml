@@ -31,6 +31,7 @@ rules:
   - lidarrindexers
   - lidarrs
   - maintainerrs
+  - nzbhydra2s
   - plexes
   - prowlarrs
   - qbittorrents
@@ -63,6 +64,7 @@ rules:
   - lidarrindexers/finalizers
   - lidarrs/finalizers
   - maintainerrs/finalizers
+  - nzbhydra2s/finalizers
   - plexes/finalizers
   - prowlarrs/finalizers
   - qbittorrents/finalizers
@@ -91,6 +93,7 @@ rules:
   - lidarrindexers/status
   - lidarrs/status
   - maintainerrs/status
+  - nzbhydra2s/status
   - plexes/status
   - prowlarrs/status
   - qbittorrents/status

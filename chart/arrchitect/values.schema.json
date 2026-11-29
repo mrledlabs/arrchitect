@@ -52,6 +52,7 @@
         "readarr": { "type": "boolean" },
         "prowlarr": { "type": "boolean" },
         "flaresolverr": { "type": "boolean" },
+        "nzbhydra2": { "type": "boolean" },
         "bazarr": { "type": "boolean" },
         "qbittorrent": { "type": "boolean" },
         "sabnzbd": { "type": "boolean" },
