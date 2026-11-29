@@ -20,6 +20,7 @@ Jellyfin, that already run in or alongside the cluster.
 - [LidarrDownloadClient](#lidarrdownloadclient)
 - [LidarrIndexer](#lidarrindexer)
 - [Maintainerr](#maintainerr)
+- [NZBHydra2](#nzbhydra2)
 - [Plex](#plex)
 - [Prowlarr](#prowlarr)
 - [QBittorrent](#qbittorrent)
@@ -904,6 +905,7 @@ _Appears in:_
 - [LidarrIndexerStatus](#lidarrindexerstatus)
 - [LidarrStatus](#lidarrstatus)
 - [MaintainerrStatus](#maintainerrstatus)
+- [NZBHydra2Status](#nzbhydra2status)
 - [PlexStatus](#plexstatus)
 - [ProwlarrStatus](#prowlarrstatus)
 - [QBittorrentStatus](#qbittorrentstatus)
@@ -1039,6 +1041,7 @@ _Appears in:_
 - [LidarrIndexerStatus](#lidarrindexerstatus)
 - [LidarrStatus](#lidarrstatus)
 - [MaintainerrStatus](#maintainerrstatus)
+- [NZBHydra2Status](#nzbhydra2status)
 - [PlexStatus](#plexstatus)
 - [ProwlarrStatus](#prowlarrstatus)
 - [QBittorrentStatus](#qbittorrentstatus)
@@ -2389,6 +2392,7 @@ _Appears in:_
 - [LidarrIndexerStatus](#lidarrindexerstatus)
 - [LidarrStatus](#lidarrstatus)
 - [MaintainerrStatus](#maintainerrstatus)
+- [NZBHydra2Status](#nzbhydra2status)
 - [PlexStatus](#plexstatus)
 - [ProwlarrStatus](#prowlarrstatus)
 - [QBittorrentStatus](#qbittorrentstatus)
@@ -2448,6 +2452,142 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number or boolean. |  | Type:  <br />Required: \{\} <br /> |
+
+
+#### NZBHydra2
+
+
+
+NZBHydra2 configures an existing NZBHydra2 instance.
+
+
+
+
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `apiVersion` _string_ | `arrchitect.dev/v1alpha1` | | |
+| `kind` _string_ | `NZBHydra2` | | |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  | Optional: \{\} <br /> |
+| `spec` _[NZBHydra2Spec](#nzbhydra2spec)_ | spec is the desired state of NZBHydra2. |  | Required: \{\} <br /> |
+| `status` _[NZBHydra2Status](#nzbhydra2status)_ | status is the observed state of NZBHydra2. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+
+
+#### NZBHydra2BasicAuth
+
+
+
+NZBHydra2BasicAuth references credentials in the resource's namespace.
+
+
+
+_Appears in:_
+- [NZBHydra2Connection](#nzbhydra2connection)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references the administrator username. |  | Required: \{\} <br /> |
+| `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references the administrator password. |  | Required: \{\} <br /> |
+
+
+#### NZBHydra2Connection
+
+
+
+NZBHydra2Connection defines the admin connection to NZBHydra2.
+
+
+
+_Appears in:_
+- [NZBHydra2Spec](#nzbhydra2spec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `url` _string_ | url is the base URL, including NZBHydra2's URL base if set. |  | MinLength: 1 <br />Pattern: `^https?://[^/@?#]+(/[^?#]*)?$` <br />Required: \{\} <br /> |
+| `basicAuth` _[NZBHydra2BasicAuth](#nzbhydra2basicauth)_ | basicAuth references administrator credentials for HTTP Basic authentication.<br />Omit only when the admin API does not require authentication. |  | Optional: \{\} <br /> |
+| `tls` _[TLSConfig](#tlsconfig)_ | tls configures TLS settings for the connection. |  | Optional: \{\} <br /> |
+
+
+#### NZBHydra2Indexer
+
+
+
+NZBHydra2Indexer configures a Newznab or Torznab indexer.
+
+
+
+_Appears in:_
+- [NZBHydra2Spec](#nzbhydra2spec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name identifies the indexer in NZBHydra2. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `host` _string_ | host is the indexer's base URL without credentials or query parameters. |  | MinLength: 1 <br />Pattern: `^https?://[^/@?#]+(/[^?#]*)?$` <br />Required: \{\} <br /> |
+| `searchModuleType` _string_ | searchModuleType selects Newznab or Torznab. |  | Enum: [NEWZNAB TORZNAB] <br />Required: \{\} <br /> |
+| `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references the indexer's API key.<br />Omit to keep the key NZBHydra2 already has. |  | Optional: \{\} <br /> |
+| `apiPath` _string_ | apiPath overrides the indexer's API path. |  | MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Optional: \{\} <br /> |
+| `state` _string_ | state enables or disables the indexer. Omit to leave state to NZBHydra2. |  | Enum: [ENABLED DISABLED_USER] <br />Optional: \{\} <br /> |
+| `score` _integer_ | score sets the indexer's priority for duplicate results. |  | Optional: \{\} <br /> |
+
+
+#### NZBHydra2Searching
+
+
+
+NZBHydra2Searching configures global search options.
+
+
+
+_Appears in:_
+- [NZBHydra2Spec](#nzbhydra2spec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `timeout` _integer_ | timeout is the default indexer timeout in seconds. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxAge` _integer_ | maxAge is the maximum result age in days. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `ignorePassworded` _boolean_ | ignorePassworded filters password-protected results. |  | Optional: \{\} <br /> |
+
+
+#### NZBHydra2Spec
+
+
+
+NZBHydra2Spec defines the desired state of NZBHydra2.
+
+
+
+_Appears in:_
+- [NZBHydra2](#nzbhydra2)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `connection` _[NZBHydra2Connection](#nzbhydra2connection)_ | connection defines how to connect to NZBHydra2. |  | Required: \{\} <br /> |
+| `reconcile` _[ReconcileConfig](#reconcileconfig)_ | reconcile configures reconciliation behavior. |  | Optional: \{\} <br /> |
+| `searching` _[NZBHydra2Searching](#nzbhydra2searching)_ | searching configures NZBHydra2's global search options. |  | Optional: \{\} <br /> |
+| `indexers` _[NZBHydra2Indexer](#nzbhydra2indexer) array_ | indexers are Newznab and Torznab indexers to create or update by name.<br />Indexers omitted from the spec are left alone. |  | Optional: \{\} <br /> |
+
+
+#### NZBHydra2Status
+
+
+
+NZBHydra2Status defines the observed state of NZBHydra2.
+
+_Validation:_
+- MinProperties: 1
+
+_Appears in:_
+- [NZBHydra2](#nzbhydra2)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
+| `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
+| `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
+| `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
+| `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### Notification
@@ -4118,6 +4258,7 @@ _Appears in:_
 - [JellyfinSpec](#jellyfinspec)
 - [LidarrSpec](#lidarrspec)
 - [MaintainerrSpec](#maintainerrspec)
+- [NZBHydra2Spec](#nzbhydra2spec)
 - [PlexSpec](#plexspec)
 - [ProwlarrSpec](#prowlarrspec)
 - [QBittorrentSpec](#qbittorrentspec)
@@ -4478,6 +4619,8 @@ _Appears in:_
 - [MaintainerrPlex](#maintainerrplex)
 - [MaintainerrSeerrConnection](#maintainerrseerrconnection)
 - [MaintainerrServiceConnection](#maintainerrserviceconnection)
+- [NZBHydra2BasicAuth](#nzbhydra2basicauth)
+- [NZBHydra2Indexer](#nzbhydra2indexer)
 - [PlexConnection](#plexconnection)
 - [ProwlarrApplication](#prowlarrapplication)
 - [ProwlarrProxy](#prowlarrproxy)
@@ -5201,6 +5344,7 @@ _Appears in:_
 - [FlareSolverrConnection](#flaresolverrconnection)
 - [JellyfinConnection](#jellyfinconnection)
 - [MaintainerrConnection](#maintainerrconnection)
+- [NZBHydra2Connection](#nzbhydra2connection)
 - [PlexConnection](#plexconnection)
 - [QBittorrentConnection](#qbittorrentconnection)
 - [SeerrConnection](#seerrconnection)

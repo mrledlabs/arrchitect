@@ -126,6 +126,16 @@ func TestAdmissionRules(t *testing.T) {
 		name, kind, spec string
 		rejected         string
 	}{
+		{name: "NZBHydra2 rejects prune", kind: "NZBHydra2", spec: `
+  connection: {url: http://app:5076}
+  reconcile: {prune: true}`, rejected: "NZBHydra2 does not support prune"},
+		{name: "NZBHydra2 rejects delete", kind: "NZBHydra2", spec: `
+  connection: {url: http://app:5076}
+  reconcile: {deletionPolicy: delete}`, rejected: "NZBHydra2 does not support prune"},
+		{name: "NZBHydra2 rejects credentials in indexer host", kind: "NZBHydra2", spec: `
+  connection: {url: http://app:5076}
+  indexers: [{name: x, host: "https://user:password@indexer.example.com", searchModuleType: NEWZNAB}]`,
+			rejected: "spec.indexers[0].host"},
 		{name: "one delay profile without tags", kind: "Sonarr", spec: conn + `
   delayProfiles: [{tagLabels: [anime]}, {usenetDelay: 30}]`},
 		{name: "two delay profiles without tags", kind: "Sonarr", spec: conn + `

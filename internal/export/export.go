@@ -35,6 +35,7 @@ import (
 	transcodev1alpha1 "github.com/kyleseneker/arrchitect/api/transcode/v1alpha1"
 	autobrrclient "github.com/kyleseneker/arrchitect/internal/client/autobrr"
 	bazarrclient "github.com/kyleseneker/arrchitect/internal/client/bazarr"
+	hydraclient "github.com/kyleseneker/arrchitect/internal/client/nzbhydra2"
 	qbclient "github.com/kyleseneker/arrchitect/internal/client/qbittorrent"
 	tdarrclient "github.com/kyleseneker/arrchitect/internal/client/tdarr"
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
@@ -86,6 +87,7 @@ type app struct {
 	auth       httpapi.AuthType
 	apiKey     bool
 	login      bool
+	basicAuth  bool
 	keyInstead bool
 	// hostPort is an app that refuses a request whose Host header names
 	// another port than its own, as through a port-forward.
@@ -143,6 +145,11 @@ var apps = map[string]app{
 	"flaresolverr": {
 		auth: httpapi.AuthNone, export: exportFlareSolverr,
 		newObj: func() client.Object { return &indexersv1alpha1.FlareSolverr{} },
+	},
+	"nzbhydra2": {
+		basicAuth: true, export: exportNZBHydra2,
+		options: hydraclient.HTTPOptions(),
+		newObj:  func() client.Object { return &indexersv1alpha1.NZBHydra2{} },
 	},
 	"qbittorrent": {
 		auth: httpapi.AuthCookie, login: true, hostPort: true, export: exportQBittorrent,
@@ -237,17 +244,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 		}
 	}
 
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if o.InsecureSkipVerify {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // the user asked to skip verification
-	}
-	options := append([]httpapi.HTTPClientOption{
-		httpapi.WithAPIKey(o.APIKey), httpapi.WithTransport(transport), httpapi.WithAppLabel(o.App),
-	}, a.options...)
-	if a.token {
-		options = append(options, httpapi.WithPlexToken(o.Token))
-	}
-	hc, err := httpapi.NewHTTPClient(o.URL, a.auth, options...)
+	hc, err := a.connect(o)
 	if err != nil {
 		return Result{}, err
 	}
@@ -422,6 +419,26 @@ func documentYAML(obj any) ([]byte, error) {
 		delete(meta, "creationTimestamp")
 	}
 	return yaml.Marshal(m)
+}
+
+func (a app) connect(o Options) (*httpapi.HTTPClient, error) {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if o.InsecureSkipVerify {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // the user asked to skip verification
+	}
+	options := append([]httpapi.HTTPClientOption{
+		httpapi.WithAPIKey(o.APIKey), httpapi.WithTransport(transport), httpapi.WithAppLabel(o.App),
+	}, a.options...)
+	if a.token {
+		options = append(options, httpapi.WithPlexToken(o.Token))
+	}
+	if a.basicAuth && (o.Username != "" || o.Password != "") {
+		if o.Username == "" || o.Password == "" {
+			return nil, fmt.Errorf("%s HTTP Basic authentication needs both username and password", httpapi.AppName(o.App))
+		}
+		options = append(options, hydraclient.BasicAuth(o.Username, o.Password))
+	}
+	return httpapi.NewHTTPClient(o.URL, a.auth, options...)
 }
 
 // explain says what a failed read most likely means for the URL and
