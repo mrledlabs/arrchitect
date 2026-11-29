@@ -72,6 +72,9 @@ func main() {
 		operator.Controller{Name: "flaresolverr", New: func(d operator.Deps) operator.Reconciler {
 			return &indexers.FlareSolverrReconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder}
 		}},
+		operator.Controller{Name: "nzbhydra2", New: func(d operator.Deps) operator.Reconciler {
+			return &indexers.NZBHydra2Reconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder}
+		}},
 		operator.Controller{Name: "bazarr", New: func(d operator.Deps) operator.Reconciler {
 			return &subtitles.BazarrReconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder, Apps: d.Apps}
 		}},

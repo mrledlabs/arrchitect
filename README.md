@@ -25,6 +25,8 @@ change made in an app's web UI is put back or reported.
 Arrchitect is alpha. The API is `v1alpha1` and can change in any minor release.
 See [stability and support](docs/stability.md) for details.
 
+This local branch adds opt-in [NZBHydra2 configuration](docs/nzbhydra2.md).
+
 ## What it looks like
 
 Each app is a resource. To connect two apps, point `appRef` at the other app's

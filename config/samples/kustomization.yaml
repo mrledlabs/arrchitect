@@ -15,6 +15,7 @@ resources:
   - readarrdownloadclient.yaml
   - prowlarr.yaml
   - flaresolverr.yaml
+  - nzbhydra2.yaml
   - bazarr.yaml
   - qbittorrent.yaml
   - sabnzbd.yaml

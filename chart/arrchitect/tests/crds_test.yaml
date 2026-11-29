@@ -2,13 +2,23 @@ suite: CRDs
 templates:
   - templates/crds.yaml
 tests:
-  - it: installs every app's CRDs, kept on uninstall
+  - it: installs the default apps' CRDs, kept on uninstall
     asserts:
       - hasDocuments:
           count: 23
       - equal:
           path: metadata.annotations["helm.sh/resource-policy"]
           value: keep
+  - it: installs the local NZBHydra2 CRD when enabled
+    set:
+      apps.nzbhydra2: true
+    documentSelector:
+      path: metadata.name
+      value: nzbhydra2s.arrchitect.dev
+    asserts:
+      - equal:
+          path: spec.names.kind
+          value: NZBHydra2
   - it: leaves out a turned-off app's CRD
     set:
       apps.tdarr: false

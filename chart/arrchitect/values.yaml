@@ -14,6 +14,8 @@ apps:
   readarr: true
   prowlarr: true
   flaresolverr: true
+  # Local-branch integration; requires an operator image built from this branch.
+  nzbhydra2: false
   bazarr: true
   qbittorrent: true
   sabnzbd: true

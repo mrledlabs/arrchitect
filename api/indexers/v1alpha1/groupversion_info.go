@@ -1,4 +1,4 @@
-// Package v1alpha1 contains the arrchitect.dev/v1alpha1 kinds for Prowlarr and FlareSolverr.
+// Package v1alpha1 contains the arrchitect.dev/v1alpha1 kinds for Prowlarr, FlareSolverr and NZBHydra2.
 // +kubebuilder:object:generate=true
 // +groupName=arrchitect.dev
 package v1alpha1
@@ -20,6 +20,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&Prowlarr{}, &ProwlarrList{},
 		&FlareSolverr{}, &FlareSolverrList{},
+		&NZBHydra2{}, &NZBHydra2List{},
 	)
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)
 	return nil

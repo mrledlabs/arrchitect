@@ -86,7 +86,7 @@ func TestChartGrantsWhatTheControllersNeed(t *testing.T) {
 	var generated manifest
 	require.NoError(t, yaml.Unmarshal(data, &generated))
 	var operator []manifest
-	for _, m := range render(t) {
+	for _, m := range render(t, "--set", "apps.nzbhydra2=true") {
 		if m.Kind == "ClusterRole" && m.Metadata.Name == "test" {
 			operator = append(operator, m)
 		}
@@ -136,7 +136,7 @@ func TestChartAppsMatchTheControllersAndCRDs(t *testing.T) {
 	assert.ElementsMatch(t, controllerNames(t), schemaApps, "values.schema.json apps and cmd/operator controllers differ")
 
 	var installed []string
-	for _, m := range render(t) {
+	for _, m := range render(t, "--set", "apps.nzbhydra2=true") {
 		if m.Kind == "CustomResourceDefinition" {
 			installed = append(installed, "arrchitect.dev_"+strings.TrimSuffix(m.Metadata.Name, ".arrchitect.dev")+".yaml")
 		}

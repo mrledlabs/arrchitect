@@ -204,6 +204,15 @@ resources:
   controller: true
   domain: dev
   group: arrchitect
+  kind: NZBHydra2
+  path: github.com/kyleseneker/arrchitect/api/indexers/v1alpha1
+  version: v1alpha1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: dev
+  group: arrchitect
   kind: Autobrr
   path: github.com/kyleseneker/arrchitect/api/automation/v1alpha1
   version: v1alpha1
