@@ -46,6 +46,7 @@ rules:
   - sonarrindexers
   - sonarrs
   - tdarrs
+  - transmissions
   verbs:
   - get
   - list
@@ -78,6 +79,7 @@ rules:
   - sonarrindexers/finalizers
   - sonarrs/finalizers
   - tdarrs/finalizers
+  - transmissions/finalizers
   verbs:
   - update
 - apiGroups:
@@ -106,6 +108,7 @@ rules:
   - sonarrindexers/status
   - sonarrs/status
   - tdarrs/status
+  - transmissions/status
   verbs:
   - get
   - patch

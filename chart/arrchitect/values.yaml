@@ -16,6 +16,7 @@ apps:
   flaresolverr: true
   bazarr: true
   qbittorrent: true
+  transmission: false
   sabnzbd: true
   jellyfin: true
   plex: true
