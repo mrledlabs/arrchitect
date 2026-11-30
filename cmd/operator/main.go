@@ -78,6 +78,9 @@ func main() {
 		operator.Controller{Name: "qbittorrent", New: func(d operator.Deps) operator.Reconciler {
 			return &downloads.QBittorrentReconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder}
 		}},
+		operator.Controller{Name: "transmission", New: func(d operator.Deps) operator.Reconciler {
+			return &downloads.TransmissionReconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder}
+		}},
 		operator.Controller{Name: "sabnzbd", New: func(d operator.Deps) operator.Reconciler {
 			return &downloads.SabnzbdReconciler{Client: d.Client, APIReader: d.APIReader, Recorder: d.Recorder}
 		}},

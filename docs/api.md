@@ -35,6 +35,7 @@ Jellyfin, that already run in or alongside the cluster.
 - [SonarrDownloadClient](#sonarrdownloadclient)
 - [SonarrIndexer](#sonarrindexer)
 - [Tdarr](#tdarr)
+- [Transmission](#transmission)
 
 
 
@@ -919,6 +920,7 @@ _Appears in:_
 - [SonarrIndexerStatus](#sonarrindexerstatus)
 - [SonarrStatus](#sonarrstatus)
 - [TdarrStatus](#tdarrstatus)
+- [TransmissionStatus](#transmissionstatus)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -988,6 +990,7 @@ _Appears in:_
 - [AutobrrFilterAction](#autobrrfilteraction)
 - [JellyfinEncoding](#jellyfinencoding)
 - [QualityDefinition](#qualitydefinition)
+- [TransmissionSettings](#transmissionsettings)
 
 
 
@@ -1054,6 +1057,7 @@ _Appears in:_
 - [SonarrIndexerStatus](#sonarrindexerstatus)
 - [SonarrStatus](#sonarrstatus)
 - [TdarrStatus](#tdarrstatus)
+- [TransmissionStatus](#transmissionstatus)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -2404,6 +2408,7 @@ _Appears in:_
 - [SonarrIndexerStatus](#sonarrindexerstatus)
 - [SonarrStatus](#sonarrstatus)
 - [TdarrStatus](#tdarrstatus)
+- [TransmissionStatus](#transmissionstatus)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -4127,6 +4132,7 @@ _Appears in:_
 - [SeerrSpec](#seerrspec)
 - [SonarrSpec](#sonarrspec)
 - [TdarrSpec](#tdarrspec)
+- [TransmissionSpec](#transmissionspec)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -4495,6 +4501,7 @@ _Appears in:_
 - [SonarrDownloadClientSpec](#sonarrdownloadclientspec)
 - [TLSConfig](#tlsconfig)
 - [TdarrSettings](#tdarrsettings)
+- [TransmissionConnection](#transmissionconnection)
 - [ValueSource](#valuesource)
 
 | Field | Description | Default | Validation |
@@ -5204,6 +5211,7 @@ _Appears in:_
 - [PlexConnection](#plexconnection)
 - [QBittorrentConnection](#qbittorrentconnection)
 - [SeerrConnection](#seerrconnection)
+- [TransmissionConnection](#transmissionconnection)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -5419,6 +5427,114 @@ _Appears in:_
 | `transcodeCpu` _integer_ | transcodeCpu is the number of CPU transcode workers. |  | Optional: \{\} <br /> |
 | `healthcheckGpu` _integer_ | healthcheckGpu is the number of GPU health check workers. |  | Optional: \{\} <br /> |
 | `healthcheckCpu` _integer_ | healthcheckCpu is the number of CPU health check workers. |  | Optional: \{\} <br /> |
+
+
+#### Transmission
+
+
+
+Transmission configures a running Transmission instance.
+
+
+
+
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `apiVersion` _string_ | `arrchitect.dev/v1alpha1` | | |
+| `kind` _string_ | `Transmission` | | |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  | Optional: \{\} <br /> |
+| `spec` _[TransmissionSpec](#transmissionspec)_ | spec is the desired state of Transmission. |  | Required: \{\} <br /> |
+| `status` _[TransmissionStatus](#transmissionstatus)_ | status is the observed state of Transmission. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+
+
+#### TransmissionConnection
+
+
+
+TransmissionConnection describes the Transmission RPC connection.
+
+
+
+_Appears in:_
+- [TransmissionSpec](#transmissionspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `url` _string_ | url is the RPC base URL, normally ending in /transmission, without the /rpc suffix. |  | MinLength: 1 <br />Pattern: `^https?://[^/@?#]+(/[^?#]*)?$` <br />Required: \{\} <br /> |
+| `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references the HTTP Basic username. |  | Optional: \{\} <br /> |
+| `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references the HTTP Basic password. |  | Optional: \{\} <br /> |
+| `tls` _[TLSConfig](#tlsconfig)_ | tls configures TLS settings for the connection. |  | Optional: \{\} <br /> |
+
+
+#### TransmissionSettings
+
+
+
+TransmissionSettings holds supported Transmission session options.
+
+
+
+_Appears in:_
+- [TransmissionSpec](#transmissionspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `downloadDir` _string_ | downloadDir is the default download directory on the Transmission server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `incompleteDir` _string_ | incompleteDir is the directory for incomplete downloads on the server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `incompleteDirEnabled` _boolean_ | incompleteDirEnabled enables use of the incomplete directory. |  | Optional: \{\} <br /> |
+| `speedLimitDown` _integer_ | speedLimitDown is the global download speed limit in kB/s. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `speedLimitDownEnabled` _boolean_ | speedLimitDownEnabled enables the global download speed limit. |  | Optional: \{\} <br /> |
+| `speedLimitUp` _integer_ | speedLimitUp is the global upload speed limit in kB/s. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `speedLimitUpEnabled` _boolean_ | speedLimitUpEnabled enables the global upload speed limit. |  | Optional: \{\} <br /> |
+| `downloadQueueSize` _integer_ | downloadQueueSize is the maximum number of active queued downloads. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `downloadQueueEnabled` _boolean_ | downloadQueueEnabled enables the download queue. |  | Optional: \{\} <br /> |
+| `seedQueueSize` _integer_ | seedQueueSize is the maximum number of active queued seeds. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `seedQueueEnabled` _boolean_ | seedQueueEnabled enables the seed queue. |  | Optional: \{\} <br /> |
+| `seedRatioLimit` _[Decimal](#decimal)_ | seedRatioLimit is the default seeding ratio. |  | Minimum: 0 <br />Type: number <br />Optional: \{\} <br /> |
+| `seedRatioLimited` _boolean_ | seedRatioLimited enables the default seeding ratio limit. |  | Optional: \{\} <br /> |
+| `startAddedTorrents` _boolean_ | startAddedTorrents starts newly added torrents immediately. |  | Optional: \{\} <br /> |
+
+
+#### TransmissionSpec
+
+
+
+TransmissionSpec defines the desired session settings of Transmission.
+
+
+
+_Appears in:_
+- [Transmission](#transmission)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `connection` _[TransmissionConnection](#transmissionconnection)_ | connection defines how to connect to the Transmission RPC interface. |  | Required: \{\} <br /> |
+| `reconcile` _[ReconcileConfig](#reconcileconfig)_ | reconcile configures reconciliation behavior. |  | Optional: \{\} <br /> |
+| `settings` _[TransmissionSettings](#transmissionsettings)_ | settings contains the session options to manage. Omitted options stay unchanged. |  | Optional: \{\} <br /> |
+
+
+#### TransmissionStatus
+
+
+
+TransmissionStatus defines the observed state of Transmission.
+
+_Validation:_
+- MinProperties: 1
+
+_Appears in:_
+- [Transmission](#transmission)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
+| `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
+| `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
+| `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
+| `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### ValueSource
