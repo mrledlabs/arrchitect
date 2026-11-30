@@ -138,6 +138,19 @@ func controllerCases() []controllerCase {
 			},
 		},
 		{
+			name:        "Transmission",
+			addToScheme: downloadsv1alpha1.AddToScheme,
+			newObj:      func() client.Object { return &downloadsv1alpha1.Transmission{} },
+			newCR: func(url string) client.Object {
+				return &downloadsv1alpha1.Transmission{ObjectMeta: meta("transmission"), Spec: downloadsv1alpha1.TransmissionSpec{
+					Connection: downloadsv1alpha1.TransmissionConnection{URL: url}, Reconcile: orphan(),
+				}}
+			},
+			newRec: func(c client.Client, _ *runtime.Scheme) reconcile.Reconciler {
+				return &downloads.TransmissionReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
+			},
+		},
+		{
 			name:        "Sonarr",
 			addToScheme: pvrv1alpha1.AddToScheme,
 			newObj:      func() client.Object { return &pvrv1alpha1.Sonarr{} },

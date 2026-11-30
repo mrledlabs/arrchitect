@@ -34,6 +34,7 @@ const outcomeError = "error"
 type APIError struct {
 	StatusCode int
 	Body       []byte
+	Header     http.Header
 }
 
 func (e *APIError) Error() string {
@@ -321,7 +322,7 @@ var appNames = map[string]string{
 	"autobrr": "Autobrr", "bazarr": "Bazarr", "flaresolverr": "FlareSolverr", "jellyfin": "Jellyfin",
 	"lidarr": "Lidarr", "maintainerr": "Maintainerr", "plex": "Plex", "prowlarr": "Prowlarr",
 	"qbittorrent": "qBittorrent", "radarr": "Radarr", "readarr": "Readarr", "sabnzbd": "SABnzbd",
-	"seerr": "Seerr", "sonarr": "Sonarr", "tautulli": "Tautulli", "tdarr": "Tdarr",
+	"seerr": "Seerr", "sonarr": "Sonarr", "tautulli": "Tautulli", "tdarr": "Tdarr", "transmission": "Transmission",
 }
 
 // AppName is the name an app goes by, for messages, given its app label.
@@ -385,6 +386,11 @@ const maxResponseBytes = 32 << 20
 // This is the low-level method that all other request methods build on.
 // It records request latency and error metrics labeled with the client's appLabel.
 func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Reader, contentType string) ([]byte, error) {
+	return c.DoRawWithHeaders(ctx, method, path, body, contentType, nil)
+}
+
+// DoRawWithHeaders executes a request with caller-supplied headers.
+func (c *HTTPClient) DoRawWithHeaders(ctx context.Context, method, path string, body io.Reader, contentType string, headers http.Header) ([]byte, error) {
 	start := time.Now()
 	outcome := "success"
 	defer func() {
@@ -397,6 +403,9 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 		return nil, fmt.Errorf("creating request: %w", err)
 	}
 
+	if headers != nil {
+		req.Header = headers.Clone()
+	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -423,7 +432,7 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		outcome = outcomeError
 		metrics.AppAPIErrorsTotal.WithLabelValues(c.appLabel, fmt.Sprintf("%dxx", resp.StatusCode/100)).Inc()
-		return nil, statusFailure(&APIError{StatusCode: resp.StatusCode, Body: respBody})
+		return nil, statusFailure(&APIError{StatusCode: resp.StatusCode, Body: respBody, Header: resp.Header.Clone()})
 	}
 
 	return respBody, nil

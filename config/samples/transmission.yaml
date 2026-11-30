@@ -1,0 +1,24 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Transmission
+metadata:
+  name: transmission
+  namespace: media
+spec:
+  connection:
+    url: http://transmission.media.svc.cluster.local:9091/transmission
+    usernameSecretRef:
+      name: transmission-credentials
+      key: username
+    passwordSecretRef:
+      name: transmission-credentials
+      key: password
+  reconcile:
+    driftPolicy: observe
+  settings:
+    downloadDir: /downloads/complete
+    incompleteDir: /downloads/incomplete
+    incompleteDirEnabled: true
+    downloadQueueEnabled: true
+    downloadQueueSize: 5
+    seedRatioLimited: true
+    seedRatioLimit: 2.0

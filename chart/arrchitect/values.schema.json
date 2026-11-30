@@ -54,6 +54,7 @@
         "flaresolverr": { "type": "boolean" },
         "bazarr": { "type": "boolean" },
         "qbittorrent": { "type": "boolean" },
+        "transmission": { "type": "boolean" },
         "sabnzbd": { "type": "boolean" },
         "jellyfin": { "type": "boolean" },
         "plex": { "type": "boolean" },

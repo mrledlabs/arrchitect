@@ -17,6 +17,7 @@ resources:
   - flaresolverr.yaml
   - bazarr.yaml
   - qbittorrent.yaml
+  - transmission.yaml
   - sabnzbd.yaml
   - jellyfin.yaml
   - plex.yaml

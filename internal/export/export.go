@@ -37,6 +37,7 @@ import (
 	bazarrclient "github.com/kyleseneker/arrchitect/internal/client/bazarr"
 	qbclient "github.com/kyleseneker/arrchitect/internal/client/qbittorrent"
 	tdarrclient "github.com/kyleseneker/arrchitect/internal/client/tdarr"
+	transmission "github.com/kyleseneker/arrchitect/internal/client/transmission"
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
 	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
@@ -148,6 +149,11 @@ var apps = map[string]app{
 		auth: httpapi.AuthCookie, login: true, hostPort: true, export: exportQBittorrent,
 		options: qbclient.HTTPOptions(),
 		newObj:  func() client.Object { return &downloadsv1alpha1.QBittorrent{} },
+	},
+	"transmission": {
+		auth: httpapi.AuthNone, export: exportTransmission,
+		options: transmission.HTTPOptions(),
+		newObj:  func() client.Object { return &downloadsv1alpha1.Transmission{} },
 	},
 	"sabnzbd": {
 		auth: httpapi.AuthNone, apiKey: true, export: exportSabnzbd,

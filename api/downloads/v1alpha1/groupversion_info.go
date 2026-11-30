@@ -19,6 +19,7 @@ var (
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&QBittorrent{}, &QBittorrentList{},
+		&Transmission{}, &TransmissionList{},
 		&Sabnzbd{}, &SabnzbdList{},
 	)
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)
