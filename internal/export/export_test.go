@@ -17,7 +17,7 @@ import (
 
 func TestRunRejectsAnUnsupportedApp(t *testing.T) {
 	_, err := Run(context.Background(), Options{App: "nope", URL: "http://x"})
-	require.ErrorContains(t, err, `unsupported app "nope"; supported: autobrr, bazarr, flaresolverr, jellyfin, lidarr, maintainerr, plex, prowlarr, qbittorrent, radarr, readarr, sabnzbd, seerr, sonarr, tdarr`)
+	require.ErrorContains(t, err, `unsupported app "nope"; supported: autobrr, bazarr, flaresolverr, jellyfin, lidarr, maintainerr, plex, prowlarr, qbittorrent, radarr, readarr, sabnzbd, seerr, sonarr, tdarr, transmission`)
 }
 
 func TestRunRejectsAnExcludeTheSpecLacks(t *testing.T) {
