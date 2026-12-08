@@ -1,0 +1,55 @@
+name: Publish fork preview chart
+
+on:
+  workflow_run:
+    workflows: [Homelab preview]
+    types: [completed]
+    branches: [feature/change-reporting, feature/hydra2, feature/transmission]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Homelab preview run ID to publish
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'mrledlabs/arrchitect' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      packages: write
+    env:
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+      REGISTRY: oci://ghcr.io/mrledlabs/charts
+    steps:
+      - name: Download chart from a trusted preview run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_repository.full_name == $repo and
+            .path == ".github/workflows/homelab-preview.yml" and
+            .event == "push" and .conclusion == "success" and
+            (.head_branch as $branch | ["feature/change-reporting", "feature/hydra2", "feature/transmission"] | index($branch) != null)
+          ' <<< "$run" > /dev/null
+          sha=$(jq -r '.head_sha' <<< "$run")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "arrchitect-chart-sha-$sha" --dir chart-artifact
+      - name: Push chart archive to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          charts=(chart-artifact/arrchitect-0.0.0-*.tgz)
+          [[ ${#charts[@]} -eq 1 && -f "${charts[0]}" && ! -L "${charts[0]}" ]]
+          printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "${charts[0]}" "$REGISTRY"
+          version=${charts[0]##*/arrchitect-}
+          version=${version%.tgz}
+          printf 'Chart: `%s/arrchitect`\n\nVersion: `%s`\n' "$REGISTRY" "$version" >> "$GITHUB_STEP_SUMMARY"
