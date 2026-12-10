@@ -1,0 +1,128 @@
+name: Homelab preview
+run-name: Homelab preview for ${{ inputs.branch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Feature branch to test and publish
+        type: choice
+        required: true
+        options:
+          - feature/change-reporting
+          - feature/hydra2
+          - feature/transmission
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/mrledlabs/arrchitect
+  CHART_REGISTRY: oci://ghcr.io/mrledlabs/charts
+
+jobs:
+  build:
+    if: github.repository == 'mrledlabs/arrchitect' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      chart: ${{ steps.source.outputs.chart }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Resolve the feature branch to a commit
+        id: source
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$BRANCH" in
+            feature/change-reporting|feature/hydra2|feature/transmission) ;;
+            *) exit 1 ;;
+          esac
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          chart="0.0.0-${BRANCH#feature/}.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          printf 'commit=%s\nchart=%s\n' "$commit" "$chart" >> "$GITHUB_OUTPUT"
+          printf 'Source: [%s at `%s`](%s/%s/commit/%s)\n' "$BRANCH" "$commit" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$commit" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make test verify-crds verify-api-docs
+      - name: Cross-compile operator
+        run: |
+          export CGO_ENABLED=0 GOOS=linux
+          for arch in amd64 arm64; do
+            dir="preview/image/linux/$arch"
+            mkdir -p "$dir"
+            GOARCH="$arch" go build -trimpath -ldflags '-s -w' -o "$dir/arrchitect-operator" ./cmd/operator
+          done
+      - name: Package matching Helm chart
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+          CHART_VERSION: ${{ steps.source.outputs.chart }}
+        run: |
+          sed -i "s|repository: ghcr.io/kyleseneker/arrchitect|repository: $IMAGE|" chart/arrchitect/values.yaml
+          grep -Fx "  repository: $IMAGE" chart/arrchitect/values.yaml
+          helm lint chart/arrchitect
+          helm package chart/arrchitect --version "$CHART_VERSION" --app-version "sha-$COMMIT" --destination preview
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: upload
+        with:
+          name: preview-${{ steps.source.outputs.chart }}
+          path: preview/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMMIT: ${{ needs.build.outputs.commit }}
+      CHART_VERSION: ${{ needs.build.outputs.chart }}
+    steps:
+      # Use the Dockerfile from the fork's default branch, not the feature branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: packaging
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: preview
+      - name: Verify packaged files
+        run: |
+          test -f "preview/arrchitect-$CHART_VERSION.tgz"
+          chmod +x preview/image/linux/{amd64,arm64}/arrchitect-operator
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Publish multi-platform operator
+        run: |
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$COMMIT" \
+            --tag "$IMAGE:sha-$COMMIT" --file packaging/Dockerfile preview/image
+      - name: Publish matching Helm chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "preview/arrchitect-$CHART_VERSION.tgz" "$CHART_REGISTRY"
+          printf 'Image: `%s:sha-%s`\n\nChart: `%s/arrchitect`\n\nVersion: `%s`\n' \
+            "$IMAGE" "$COMMIT" "$CHART_REGISTRY" "$CHART_VERSION" >> "$GITHUB_STEP_SUMMARY"
