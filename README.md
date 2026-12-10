@@ -149,11 +149,11 @@ exceptions.
 | qBittorrent | `QBittorrent` | 5.1.4 to 5.3.1 |
 | SABnzbd | `Sabnzbd` | 4.5.5 to 5.1.3 |
 | Jellyfin | `Jellyfin` | 10.11.3 to 12.4 |
-| Plex | `Plex` | 1.42.2 to 1.43.5 |
+| Plex | `Plex` | 1.42.2 to 1.43.6 |
 | Seerr | `Seerr` | 3.5.0 to 3.5.2 |
 | Maintainerr | `Maintainerr` | 3.30.0 to 3.33.0 |
-| Tdarr | `Tdarr` | 3.00.00 to 3.10.00 |
-| Autobrr | `Autobrr` | 1.69.0 to 1.91.1 |
+| Tdarr | `Tdarr` | 3.00.00 to 3.11.00 |
+| Autobrr | `Autobrr` | 1.69.0 to 1.92.0 |
 
 ## Other tools
 
