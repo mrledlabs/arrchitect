@@ -29,14 +29,18 @@ arrchitect export sonarr \
   --api-key "$SONARR_API_KEY" --namespace media > sonarr.yaml
 ```
 
-From inside the cluster:
+From an existing pod that has the `arrchitect` CLI:
 
 ```bash
-kubectl -n media run export --rm -i --quiet --restart=Never \
-  --image ghcr.io/kyleseneker/arrchitect-cli:<version> \
-  -- export sonarr --url http://sonarr.media.svc.cluster.local:8989 \
+kubectl -n media exec <cli-pod> -- \
+  arrchitect export sonarr --url http://sonarr.media.svc.cluster.local:8989 \
   --api-key "$SONARR_API_KEY" --namespace media > sonarr.yaml
 ```
+
+Do not pass `-t`. A TTY combines stdout and stderr. Avoid capturing the export
+with `kubectl logs` or `kubectl run --attach`. Pod logs combine the streams by
+default, and `kubectl run --attach` can print those logs to stdout if the
+container exits before it attaches.
 
 | Flag | Description |
 | --- | --- |
