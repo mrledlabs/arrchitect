@@ -11,8 +11,10 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"unicode"
 
 	"github.com/kyleseneker/arrchitect/internal/export"
+	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
 var (
@@ -144,15 +146,36 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	if err != nil {
 		return err
 	}
-	if _, err := stdout.Write(out); err != nil {
-		return err
-	}
 	for _, w := range res.Warnings {
-		_, _ = fmt.Fprintln(stderr, "warning:", w)
+		out = appendYAMLComment(out, "warning: "+w)
 	}
 	if res.Secret != nil && len(res.Unfilled) > 0 {
-		_, _ = fmt.Fprintf(stderr, "%s doesn't reveal these credentials; add them to Secret %s before applying: %s\n",
+		notice := fmt.Sprintf("%s doesn't reveal these credentials; add them to Secret %s before applying: %s",
 			o.App, res.Secret.Name, strings.Join(res.Unfilled, ", "))
+		out = appendYAMLComment(out, notice)
 	}
-	return nil
+	_, err = stdout.Write(out)
+	return err
+}
+
+func appendYAMLComment(out []byte, message string) []byte {
+	// App text can contain YAML line breaks and characters YAML cannot represent.
+	message = strings.Map(func(r rune) rune {
+		switch r {
+		case '\n', '\r', '\u0085', '\u2028', '\u2029':
+			return '\n'
+		case '\t':
+			return r
+		}
+		if unicode.IsGraphic(r) {
+			return r
+		}
+		return unicode.ReplacementChar
+	}, strings.ReplaceAll(secrets.Redact(message), "\r\n", "\n"))
+	for line := range strings.SplitSeq(message, "\n") {
+		out = append(out, "# "...)
+		out = append(out, line...)
+		out = append(out, '\n')
+	}
+	return out
 }

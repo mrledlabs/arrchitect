@@ -38,9 +38,9 @@ kubectl -n media exec <cli-pod> -- \
 ```
 
 Do not pass `-t`. A TTY combines stdout and stderr. Avoid capturing the export
-with `kubectl logs` or `kubectl run --attach`. Pod logs combine the streams by
-default, and `kubectl run --attach` can print those logs to stdout if the
-container exits before it attaches.
+with `kubectl logs` or `kubectl run --attach`, which can also combine the
+streams. Export warnings are YAML comments, but errors or other output can
+still end up in the file if the streams are combined.
 
 | Flag | Description |
 | --- | --- |
@@ -62,9 +62,10 @@ FlareSolverr and Maintainerr need no credentials. Every other app takes
 
 ## Output
 
-Export writes only YAML to stdout. Warnings and missing credential notices go
-to stderr. Redirect with `> config.yaml` and keep stderr separate. Redirecting
-both streams with `> config.yaml 2>&1` can put diagnostics in the YAML file.
+Export writes YAML to stdout. Warnings and missing credential notices appear
+as comments at the end of the export. With `--secret-file`, the comments stay
+with the config on stdout. Errors go to stderr. Check that the command
+succeeded before applying the file.
 
 Credentials the app returns are written to the Secret. Add any missing keys
 from the notice before applying. Until then the resource reports the missing
