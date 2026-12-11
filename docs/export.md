@@ -58,10 +58,13 @@ FlareSolverr and Maintainerr need no credentials. Every other app takes
 
 ## Output
 
-Credentials the app returns are written to the Secret. Ones it masks are left
-out of it and listed on stderr; add them before applying. Until then the
-resource reports the missing key. Use `--secret-file` to keep the Secret out of
-a file you commit.
+Export writes only YAML to stdout. Warnings and missing credential notices go
+to stderr. Redirect with `> config.yaml` and keep stderr separate. Redirecting
+both streams with `> config.yaml 2>&1` can put diagnostics in the YAML file.
+
+Credentials the app returns are written to the Secret. Add any missing keys
+from the notice before applying. Until then the resource reports the missing
+key. Use `--secret-file` to keep the Secret out of a file you commit.
 
 Fields still at the app's defaults are omitted where the app reports its
 defaults. The command also prints a warning for anything the resource can't
