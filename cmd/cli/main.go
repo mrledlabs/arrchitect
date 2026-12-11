@@ -87,6 +87,8 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	fs.BoolVar(&o.Enforce, "enforce", false,
 		"leave out observe mode, so the operator writes to the app as soon as the config is applied")
 	secretFile := fs.String("secret-file", "", "write the Secret to this file instead of with the config")
+	diagnostics := fs.String("diagnostics", "stderr",
+		"where to write warnings and notices: stderr or comments (YAML comments on stdout)")
 
 	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help") {
 		fs.Usage()
@@ -105,6 +107,9 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	}
 	if fs.NArg() > 0 {
 		return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
+	}
+	if *diagnostics != "stderr" && *diagnostics != "comments" {
+		return fmt.Errorf("invalid --diagnostics %q: want stderr or comments", *diagnostics)
 	}
 	if o.URL == "" {
 		return errors.New("--url is required")
@@ -132,13 +137,17 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	if err != nil {
 		return err
 	}
+	return writeExport(res, o.App, *secretFile, *diagnostics == "comments", stdout, stderr)
+}
+
+func writeExport(res export.Result, app, secretFile string, comments bool, stdout, stderr io.Writer) error {
 	out, err := res.YAML()
-	if *secretFile != "" {
+	if secretFile != "" {
 		var secret []byte
 		if secret, err = res.SecretYAML(); err != nil {
 			return err
 		}
-		if err := os.WriteFile(*secretFile, secret, 0o600); err != nil {
+		if err := os.WriteFile(secretFile, secret, 0o600); err != nil {
 			return err
 		}
 		out, err = res.ConfigYAML()
@@ -146,16 +155,29 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	if err != nil {
 		return err
 	}
+	messages := make([]string, 0, len(res.Warnings)+1)
 	for _, w := range res.Warnings {
-		out = appendYAMLComment(out, "warning: "+w)
+		messages = append(messages, "warning: "+secrets.Redact(w))
 	}
 	if res.Secret != nil && len(res.Unfilled) > 0 {
 		notice := fmt.Sprintf("%s doesn't reveal these credentials; add them to Secret %s before applying: %s",
-			o.App, res.Secret.Name, strings.Join(res.Unfilled, ", "))
-		out = appendYAMLComment(out, notice)
+			app, res.Secret.Name, strings.Join(res.Unfilled, ", "))
+		messages = append(messages, notice)
 	}
-	_, err = stdout.Write(out)
-	return err
+	if comments {
+		for _, message := range messages {
+			out = appendYAMLComment(out, message)
+		}
+	}
+	if _, err := stdout.Write(out); err != nil {
+		return err
+	}
+	if !comments {
+		for _, message := range messages {
+			_, _ = fmt.Fprintln(stderr, message)
+		}
+	}
+	return nil
 }
 
 func appendYAMLComment(out []byte, message string) []byte {
@@ -171,7 +193,7 @@ func appendYAMLComment(out []byte, message string) []byte {
 			return r
 		}
 		return unicode.ReplacementChar
-	}, strings.ReplaceAll(secrets.Redact(message), "\r\n", "\n"))
+	}, strings.ReplaceAll(message, "\r\n", "\n"))
 	for line := range strings.SplitSeq(message, "\n") {
 		out = append(out, "# "...)
 		out = append(out, line...)
