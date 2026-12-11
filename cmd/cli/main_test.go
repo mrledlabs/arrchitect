@@ -95,7 +95,9 @@ func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	stdout, stderr, err = runCLI(t, "export", "sonarr", "--url", srv.URL, "--enforce")
 	require.NoError(t, err)
 	assert.NotContains(t, stdout, "driftPolicy")
-	assert.Contains(t, stderr, "pass --connection-url", "the operator can't reach a port-forward")
+	assert.Contains(t, stdout, "\n# warning: connection.url is ")
+	assert.Contains(t, stdout, "pass --connection-url", "the operator can't reach a port-forward")
+	assert.Empty(t, stderr)
 }
 
 func TestExportWritesTheSecretToItsOwnFile(t *testing.T) {
