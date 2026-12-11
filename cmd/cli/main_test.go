@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"k8s.io/apimachinery/pkg/util/yaml"
 )
 
 func runCLI(t *testing.T, args ...string) (string, string, error) {
@@ -96,6 +98,39 @@ func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, stdout, "driftPolicy")
 	assert.Contains(t, stderr, "pass --connection-url", "the operator can't reach a port-forward")
+}
+
+func TestExportKeepsDiagnosticsOutOfYAML(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.Contains(r.URL.Path, "/config/"):
+			_, _ = w.Write([]byte(`{}`))
+		case r.URL.Path == "/api/v1/downloadclient":
+			_, _ = w.Write([]byte(`[{"id":1,"name":"Transmission","implementation":"Transmission",
+				"configContract":"TransmissionSettings","fields":[{"name":"password","value":"********","privacy":"password"}]}]`))
+		default:
+			_, _ = w.Write([]byte(`[]`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	stdout, stderr, err := runCLI(t, "export", "lidarr", "--url", srv.URL, "--api-key", "k")
+	require.NoError(t, err)
+	notice := "lidarr doesn't reveal these credentials; add them to Secret lidarr-credentials before applying: " +
+		"download-client-transmission-password"
+	assert.Contains(t, stderr, notice)
+	assert.Contains(t, stderr, "warning: connection.url is ")
+	assert.NotContains(t, stdout, notice)
+	assert.NotContains(t, stdout, "warning:")
+
+	decoder := yaml.NewYAMLOrJSONDecoder(strings.NewReader(stdout), 4096)
+	for _, kind := range []string{"Secret", "Lidarr", "LidarrDownloadClient"} {
+		var doc struct{ Kind string }
+		require.NoError(t, decoder.Decode(&doc))
+		assert.Equal(t, kind, doc.Kind)
+	}
+	var extra any
+	require.ErrorIs(t, decoder.Decode(&extra), io.EOF)
 }
 
 func TestExportWritesTheSecretToItsOwnFile(t *testing.T) {

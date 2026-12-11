@@ -58,6 +58,10 @@ FlareSolverr and Maintainerr need no credentials. Every other app takes
 
 ## Output
 
+Export writes only YAML to stdout. Warnings and missing credential notices go
+to stderr. Redirect with `> config.yaml` and keep stderr separate. Redirecting
+both streams with `> config.yaml 2>&1` can put diagnostics in the YAML file.
+
 Credentials the app returns are written to the Secret. Some apps return a few
 in clear, such as Prowlarr's tracker logins, so export also treats a setting as
 a credential when its name marks it as one, such as a username, password, key,
