@@ -48,6 +48,8 @@ func TestExportRequiresAnAppURLAndKey(t *testing.T) {
 	require.EqualError(t, err, "--api-key or $ARRCHITECT_API_KEY is required")
 	_, _, err = runCLI(t, "export", "sonarr", "--url", "http://sonarr", "--api-key", "k", "extra")
 	require.EqualError(t, err, "unexpected arguments: extra")
+	_, _, err = runCLI(t, "export", "sonarr", "--diagnostics=invalid")
+	require.EqualError(t, err, `invalid --diagnostics "invalid": want stderr or comments`)
 }
 
 func TestExportRequiresALoginForApps(t *testing.T) {
@@ -95,8 +97,13 @@ func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	stdout, stderr, err = runCLI(t, "export", "sonarr", "--url", srv.URL, "--enforce")
 	require.NoError(t, err)
 	assert.NotContains(t, stdout, "driftPolicy")
+	assert.NotContains(t, stdout, "warning:")
+	assert.Contains(t, stderr, "pass --connection-url", "the operator can't reach a port-forward")
+
+	stdout, stderr, err = runCLI(t, "export", "sonarr", "--url", srv.URL, "--diagnostics=comments")
+	require.NoError(t, err)
 	assert.Contains(t, stdout, "\n# warning: connection.url is ")
-	assert.Contains(t, stdout, "pass --connection-url", "the operator can't reach a port-forward")
+	assert.Contains(t, stdout, "pass --connection-url")
 	assert.Empty(t, stderr)
 }
 

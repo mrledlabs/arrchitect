@@ -37,10 +37,10 @@ kubectl -n media exec <cli-pod> -- \
   --api-key "$SONARR_API_KEY" --namespace media > sonarr.yaml
 ```
 
-Do not pass `-t`. A TTY combines stdout and stderr. Avoid capturing the export
-with `kubectl logs` or `kubectl run --attach`, which can also combine the
-streams. Export warnings are YAML comments, but errors or other output can
-still end up in the file if the streams are combined.
+Do not pass `-t`. A TTY combines stdout and stderr. `kubectl logs` and
+`kubectl run --attach` can also combine the streams. Use `--diagnostics=comments`
+to keep export warnings and notices valid YAML in those workflows. Errors or
+other `kubectl` output can still end up in the file if the streams are combined.
 
 | Flag | Description |
 | --- | --- |
@@ -54,6 +54,7 @@ still end up in the file if the streams are combined.
 | `--secret` | Name of the Secret; defaults to `<name>-credentials` |
 | `--exclude` | Comma-separated spec fields to leave out |
 | `--secret-file` | Write the Secret to this file instead of with the config |
+| `--diagnostics` | Write warnings and notices to `stderr` (default) or as YAML `comments` on stdout |
 | `--enforce` | Leave out observe mode |
 | `--insecure-skip-verify` | Skip TLS certificate verification |
 
@@ -62,10 +63,11 @@ FlareSolverr and Maintainerr need no credentials. Every other app takes
 
 ## Output
 
-Export writes YAML to stdout. Warnings and missing credential notices appear
-as comments at the end of the export. With `--secret-file`, the comments stay
-with the config on stdout. Errors go to stderr. Check that the command
-succeeded before applying the file.
+Export writes YAML to stdout. Warnings and missing credential notices go to
+stderr by default. With `--diagnostics=comments`, they appear as comments at
+the end of the config on stdout, even when `--secret-file` writes the Secret
+separately. Errors always go to stderr. Check that the command succeeded
+before applying the file.
 
 Credentials the app returns are written to the Secret. Add any missing keys
 from the notice before applying. Until then the resource reports the missing
