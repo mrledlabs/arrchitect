@@ -12,7 +12,6 @@ on:
           - feature/change-reporting
           - feature/hydra2
           - feature/transmission
-          - fix/export-indexer-credentials
 
 permissions: {}
 
@@ -43,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "$BRANCH" in
-            feature/change-reporting|feature/hydra2|feature/transmission|fix/export-indexer-credentials) ;;
+            feature/change-reporting|feature/hydra2|feature/transmission) ;;
             *) exit 1 ;;
           esac
           commit=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)
