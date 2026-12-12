@@ -213,6 +213,66 @@ func TestPVRIndexerNormalizesProtocolAndReferencesMaskedFields(t *testing.T) {
 	assert.Equal(t, "qBit", idx.DownloadClientName, "the pinned client is exported by name")
 }
 
+func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
+	o := Options{App: "lidarr", APIKey: fakeSonarrKey, URL: fakePVR(t, "/api/v1", map[string]string{
+		"/config/metadataprovider": `{"id":1}`,
+		"/metadataprofile":         `[]`,
+		"/importlist":              `[]`,
+		"/indexer": `[{"name":"Example", "protocol":"UsenetDownloadProtocol", "implementation":"Newznab", "fields":[
+			{"name":"baseUrl", "value":"https://indexer.example.com"},
+			{"name":"username", "value":"example-login"},
+			{"name":"password", "value":"dummy-lidarr-export-pass"},
+			{"name":"apiKey", "value":"********"}]}]`,
+		"/indexer/schema": `[{"implementation":"Newznab","fields":[{"name":"baseUrl","value":""}]}]`,
+	})}
+	res, err := Run(t.Context(), o)
+	require.NoError(t, err)
+	objects := objectsOf[*pvrv1alpha1.LidarrIndexer](res)
+	require.Len(t, objects, 1)
+	for _, key := range []string{"username", "password", "apiKey"} {
+		field := fieldNamed(t, objects[0].Spec.Fields, key)
+		assert.Nil(t, field.Value)
+		assert.Equal(t, "indexer-example-"+strings.ToLower(key), field.ValueFrom.SecretKeyRef.Key)
+	}
+	assert.Equal(t, "example-login", res.Secret.StringData["indexer-example-username"])
+	assert.Equal(t, "dummy-lidarr-export-pass", res.Secret.StringData["indexer-example-password"])
+	assert.Contains(t, res.Unfilled, "indexer-example-apikey")
+	manifest, err := res.ConfigYAML()
+	require.NoError(t, err)
+	assert.NotContains(t, string(manifest), "example-login")
+	assert.NotContains(t, string(manifest), "dummy-lidarr-export-pass")
+}
+
+func TestLidarrNotificationExportDoesNotInlineReadableCredentials(t *testing.T) {
+	o := Options{App: "lidarr", APIKey: fakeSonarrKey, URL: fakePVR(t, "/api/v1", map[string]string{
+		"/config/metadataprovider": `{"id":1}`,
+		"/metadataprofile":         `[]`,
+		"/importlist":              `[]`,
+		"/notification": `[{"name":"Subsonic", "implementation":"Subsonic", "fields":[
+			{"name":"host", "value":"subsonic"},
+			{"name":"username", "value":"example-login"},
+			{"name":"password", "value":"dummy-subsonic-pass", "type":"password", "privacy":"normal"}]},
+			{"name":"Discord", "implementation":"Discord", "fields":[
+			{"name":"webHookUrl", "value":"https://discord.example/api/webhooks/1/dummy"}]}]`,
+		"/notification/schema": `[]`,
+	})}
+	res, err := Run(t.Context(), o)
+	require.NoError(t, err)
+	cfg, ok := res.Config.(*pvrv1alpha1.Lidarr)
+	require.True(t, ok)
+	require.Len(t, cfg.Spec.Notifications, 2)
+	subsonic, discord := cfg.Spec.Notifications[0].Fields, cfg.Spec.Notifications[1].Fields
+	assert.Equal(t, "subsonic", fieldNamed(t, subsonic, "host").Value.ToInterface())
+	for key, value := range map[string]string{"username": "example-login", "password": "dummy-subsonic-pass"} {
+		field := fieldNamed(t, subsonic, key)
+		assert.Nil(t, field.Value, key)
+		assert.Equal(t, value, res.Secret.StringData[field.ValueFrom.SecretKeyRef.Key], key)
+	}
+	hook := fieldNamed(t, discord, "webHookUrl")
+	assert.Nil(t, hook.Value)
+	assert.Equal(t, "https://discord.example/api/webhooks/1/dummy", res.Secret.StringData[hook.ValueFrom.SecretKeyRef.Key])
+}
+
 func TestPVRNotificationSkipsEventsTheImplementationLacks(t *testing.T) {
 	cfg, _ := exportSonarr(t, Options{})
 	require.Len(t, cfg.Spec.Notifications, 1)
